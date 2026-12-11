@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.DS_Store
+Thumbs.db
+.venv/
+venv/
+*.log
+
+# 跑脚本产生的临时产物
+*.filter
+接缝对比.png
+_cut_before.png
+_cut_after.png
+帧_*.jpg
