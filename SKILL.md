@@ -177,7 +177,7 @@ python scripts/make_cover.py overlay --cover 06_封面与标题/封面_三分屏
 |---|---|---|
 | `init_project.py` | 建项目骨架 + 项目说明模板 | `--root --duration --story` |
 | `video_probe.py` | 探测素材参数、判断能否直拼 | 多个文件路径 |
-| `concat_edit.py` | 拼接成片、响度归一、接缝校验 | `--a-end --b-start --strip-watermark` |
+| `concat_edit.py` | 拼接成片、响度归一、接缝校验；`--no-audio` 出无声母版 | `--a-end --b-start --strip-watermark --no-audio` |
 | `check_prompt.py` | 提示词体检（字数/时间轴/@编号/结构） | `--seconds --max-chars` |
 | `check_copy.py` | 小红书文案体检 | — |
 | `make_cover.py` | 抽帧 / 三分屏拼版 / 叠标题 | `frames/compose/overlay` |

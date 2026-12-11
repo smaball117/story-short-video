@@ -18,6 +18,9 @@
     # 去右下角水印（裁掉底部 44px 再放大回 9:16，左右各损约 3%）
     python concat_edit.py --a 上.mp4 --b 下.mp4 --strip-watermark 44 --out 成片.mp4
 
+    # 出无声母版（要另配 BGM/旁白时用，成片不带任何原始音轨）
+    python concat_edit.py --a 上.mp4 --b 下.mp4 --no-audio --out 无声母版.mp4
+
     # 只看滤镜不渲染
     python concat_edit.py --a 上.mp4 --b 下.mp4 --dry-run
 """
@@ -117,6 +120,12 @@ def build_filter(args, a_dur, b_dur):
     f = [vchain(0, a0, a1), vchain(1, b0, b1)]
     f.append("[v0][v1]concat=n=2:v=1:a=0,format=yuv420p[vout]")
 
+    total = (a1 - a0) + (b1 - b0)
+
+    if args.no_audio:
+        # 无声母版：原始音轨整体丢弃，后续另配音乐/音效
+        return ";\n".join(f), total, (a0, a1, b0, b1)
+
     # 声音：切点两侧短淡化，避免硬切的爆音
     fade = args.fade
     if fade > 0:
@@ -128,7 +137,6 @@ def build_filter(args, a_dur, b_dur):
         f.append(f"[0:a]atrim={a0}:{a1},asetpts=PTS-STARTPTS[a0]")
         f.append(f"[1:a]atrim={b0}:{b1},asetpts=PTS-STARTPTS[a1]")
 
-    total = (a1 - a0) + (b1 - b0)
     chain = ("[a0][a1]concat=n=2:v=0:a=1,"
              f"loudnorm=I={args.lufs}:TP={args.tp}:LRA=11,"
              "aresample=48000")  # 关键：loudnorm 会把采样率抬到 192k
@@ -176,6 +184,8 @@ def main():
     ap.add_argument("--pad", action="store_true", help="用黑边补齐而不是裁切")
     ap.add_argument("--crf", type=int, default=18)
     ap.add_argument("--preset", default="slow")
+    ap.add_argument("--no-audio", action="store_true",
+                    help="出无声母版：丢弃全部原始音轨，供另配 BGM/旁白")
     ap.add_argument("--dry-run", action="store_true", help="只打印滤镜，不渲染")
     ap.add_argument("--no-seam", action="store_true", help="不导出接缝对比图")
     args = ap.parse_args()
@@ -190,6 +200,8 @@ def main():
     print(f"  A: {os.path.basename(args.a)}  {a0:.2f}-{a1:.2f}s  (原长 {a_dur:.2f}s)")
     print(f"  B: {os.path.basename(args.b)}  {b0:.2f}-{b1:.2f}s  (原长 {b_dur:.2f}s)")
     print(f"  输出: {args.width}x{args.height}  预计 {total:.2f}s  响度 {args.lufs} LUFS")
+    if args.no_audio:
+        print("  音轨: 无声（--no-audio，原始音轨全部丢弃）")
     if args.strip_watermark:
         print(f"  去水印: 裁掉底部 {args.strip_watermark}px（左右各损约 "
               f"{args.strip_watermark / max(1, args.height) * 100 * 1.8:.0f}%）")
@@ -210,11 +222,12 @@ def main():
         filter_path = fh.name
 
     cmd = [find_ffmpeg(), "-hide_banner", "-y", "-i", args.a, "-i", args.b,
-           "-filter_complex_script", filter_path,
-           "-map", "[vout]", "-map", "[aout]",
-           "-c:v", "libx264", "-preset", args.preset, "-crf", str(args.crf),
-           "-profile:v", "high", "-pix_fmt", "yuv420p",
-           "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
+           "-filter_complex_script", filter_path, "-map", "[vout]"]
+    if not args.no_audio:
+        cmd += ["-map", "[aout]", "-c:a", "aac", "-b:a", "192k"]
+    cmd += ["-c:v", "libx264", "-preset", args.preset, "-crf", str(args.crf),
+            "-profile:v", "high", "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart", out]
     print("== 渲染中 ==")
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     os.unlink(filter_path)
@@ -222,19 +235,28 @@ def main():
         print(r.stderr[-3000:])
         raise SystemExit("ffmpeg 渲染失败")
 
-    # 校验：视频轨与音频轨时长必须对齐
+    # 校验：视频轨与音频轨时长必须对齐（无声母版只校验视频轨时长）
     rep = stream_report(out)
     vd = rep.get("video", {}).get("dur", 0)
     ad = rep.get("audio", {}).get("dur", 0)
     gap = abs(vd - ad)
-    print(f"== 校验 ==")
+    print("== 校验 ==")
     print(f"  分辨率: {rep.get('video', {}).get('w')}x{rep.get('video', {}).get('h')}")
-    print(f"  视频轨 {vd:.2f}s / 音频轨 {ad:.2f}s  差 {gap:.2f}s")
-    if gap > 0.3:
-        print("  ⚠️ 音画时长差超过 0.3s：滤镜链里可能有片段被 pad/trim 拉伸，"
-              "或用了 tpad 但没同步音频。建议检查滤镜。")
+    if args.no_audio:
+        drift = abs(vd - total)
+        print(f"  视频轨 {vd:.2f}s / 目标 {total:.2f}s  差 {drift:.2f}s（无声母版）")
+        if drift > 0.3:
+            print("  ⚠️ 输出时长与预期差超过 0.3s：trim 区间或素材时长可能不符")
+            gap = drift
+        else:
+            print("  ✅ 时长与预期一致")
     else:
-        print("  ✅ 音画对齐")
+        print(f"  视频轨 {vd:.2f}s / 音频轨 {ad:.2f}s  差 {gap:.2f}s")
+        if gap > 0.3:
+            print("  ⚠️ 音画时长差超过 0.3s：滤镜链里可能有片段被 pad/trim 拉伸，"
+                  "或用了 tpad 但没同步音频。建议检查滤镜。")
+        else:
+            print("  ✅ 音画对齐")
 
     seam_t = a1 - a0
     if not args.no_seam:
