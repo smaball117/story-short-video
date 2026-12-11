@@ -95,7 +95,8 @@ python scripts/check_copy.py 小红书文案.txt
 | `references/seedance-prompting.md` | Seedance 2.5 提示词结构、字数预算、竖屏写法、7 种失败模式对症改法 |
 | `references/felt-stopmotion-style.md` | 毛毡定格风格锚点（可直接粘贴），道具材质化命名表，迁移到黏土/纸艺的方法 |
 | `references/asset-generation.md` | 先图后片、四视图怎么写、**哪三种图绝对不能上传** |
-| `references/cover-and-copy.md` | 三分屏封面、扩图话术、透明标题抠图法、小红书文案四句结构 |
+| `references/cover-and-copy.md` | 三分屏封面、扩图话术、透明标题抠图法、小红书文案六型钩子与三种正文写法 |
+| `references/copy-audience-review.md` | **观众审查** —— 文案为什么没人点：观众三问、五类硬伤、改前改后对照 |
 | `references/brief-prompt.md` | **只做提示词时的交接标准** —— 秒级四段式、字数预算、竖屏写法，可整段粘贴 |
 | `references/brief-cover.md` | **只做封面时的交接标准** —— 三分屏扩图、透明标题、标题字数、正文四句 |
 
