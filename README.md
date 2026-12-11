@@ -22,13 +22,14 @@
 作为 WorkBuddy 技能：
 
 ```bash
-git clone <this-repo> ~/.workbuddy/skills/story-short-video
+git clone https://github.com/smaball117/story-short-video.git \
+    ~/.workbuddy/skills/story-short-video
 ```
 
 Windows 想放 D 盘、C 盘只留入口：
 
 ```powershell
-git clone <this-repo> D:\skills\story-short-video
+git clone https://github.com/smaball117/story-short-video.git D:\skills\story-short-video
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.workbuddy\skills\story-short-video" `
   -Target "D:\skills\story-short-video"
 ```
