@@ -96,7 +96,8 @@ python scripts/check_copy.py 小红书文案.txt
 | `references/felt-stopmotion-style.md` | 毛毡定格风格锚点（可直接粘贴），道具材质化命名表，迁移到黏土/纸艺的方法 |
 | `references/asset-generation.md` | 先图后片、四视图怎么写、**哪三种图绝对不能上传** |
 | `references/cover-and-copy.md` | 三分屏封面、扩图话术、透明标题抠图法、小红书文案四句结构 |
-| `references/paste-brief.md` | **一段话交接标准** —— 秒级提示词 + 封面 + 文案压成可粘贴的契约，贴给任意 agent 即生效 |
+| `references/brief-prompt.md` | **只做提示词时的交接标准** —— 秒级四段式、字数预算、竖屏写法，可整段粘贴 |
+| `references/brief-cover.md` | **只做封面时的交接标准** —— 三分屏扩图、透明标题、标题字数、正文四句 |
 
 ## 三条最容易忽视的规则
 
