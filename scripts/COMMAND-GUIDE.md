@@ -12,9 +12,9 @@
 **什么时候跑**：阶段 0，参数问清之后、写任何东西之前。
 
 ```bash
-python scripts/init_project.py "20261214-雪境归途" \
-  --root "D:/WorkBuddy/projects" --title "雪境归途" \
-  --duration 60 --story "深蓝色SUV从城市出发，穿过森林公路，抵达雪山"
+python scripts/init_project.py "20261214-雪中小熊" \
+  --root "D:/WorkBuddy/projects" --title "雪中小熊" \
+  --duration 60 --story "毛毡小熊在初雪的早晨出门，给冬眠的朋友送去一颗浆果，回家喝热可可"
 ```
 
 - **输入**：项目文件夹名（建议 `日期-简称`）、上级目录、标题、时长、一句话故事。
