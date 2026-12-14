@@ -83,7 +83,7 @@ python scripts/check_copy.py 小红书文案.txt
 | `check_prompt.py` | 提示词体检：字数、时间轴连续性、@图片编号、四段结构 | `--start --seconds --max-chars` |
 | `check_copy.py` | 小红书文案体检：标题 20 字符、正文 120 字、emoji 密度 | — |
 | `make_cover.py` | `frames` 抽帧 / `compose` 三分屏 / `overlay` 叠标题 | `--fit --focus --fg-width` |
-| `make_transparent_title.py` | 白底黑字图 → 透明 PNG + 9:16 画布版 + 叠加预览 | `--invert --width --y --preview` |
+| `make_transparent_title.py` | 白底黑字 / 黑底金字 → 透明 PNG + 画布版 + 预览 | `--invert --keep-color --width --y --preview` |
 
 全部支持 `--help`。
 
@@ -94,8 +94,8 @@ python scripts/check_copy.py 小红书文案.txt
 | `references/story-to-shotlist.md` | 一句故事 → 四幕节奏表 → 逐秒分镜。含镜头密度、去流水账、结尾升华三模板 |
 | `references/seedance-prompting.md` | Seedance 2.5 提示词结构、字数预算、竖屏写法、7 种失败模式对症改法 |
 | `references/felt-stopmotion-style.md` | 毛毡定格风格锚点（可直接粘贴），道具材质化命名表，迁移到黏土/纸艺的方法 |
-| `references/asset-generation.md` | 先图后片、四视图怎么写、**哪三种图绝对不能上传** |
-| `references/cover-and-copy.md` | 三分屏封面、扩图话术、透明标题抠图法、小红书文案六型钩子与三种正文写法 |
+| `references/asset-generation.md` | 先图后片、四视图怎么写、哪三种图不能上传、**参考图要用宽幅而非竖幅** |
+| `references/cover-and-copy.md` | 成片抽帧选格、GPT 一次出三分屏、装饰字标两套配色、小红书六型钩子与三种正文 |
 | `references/copy-audience-review.md` | **观众审查** —— 文案为什么没人点：观众三问、五类硬伤、改前改后对照 |
 | `references/brief-prompt.md` | **只做提示词时的交接标准** —— 秒级四段式、字数预算、竖屏写法，可整段粘贴 |
 | `references/brief-cover.md` | **只做封面时的交接标准** —— 三分屏扩图、透明标题、标题字数、正文四句 |
@@ -104,8 +104,9 @@ python scripts/check_copy.py 小红书文案.txt
 
 1. **一个秒级区间只写一个主要动作**，连续机位写「延续机位」而不是重复描述，
    否则模型会把每一秒都当成新镜头。
-2. **参考图 = 1 张角色四视图 + 3~5 张场景图**。六格表情表、道具平铺图会让成片出现分屏；
-   第二张角色图会让模型两边各取一半，直接导致漂移。
+2. **参考图 = 1 张角色四视图 + 3~5 张宽幅场景图**。六格表情表、道具平铺图会让成片出现分屏；
+   第二张角色图会让模型两边各取一半，直接导致漂移。场景图用 16:9 而不是 9:16 ——
+   竖图把横向空间切掉，结尾大全景就没东西可拉。
 3. **结尾后拉单独给 4–6 秒，并明确「一镜到底、禁止切镜、禁止数字变焦」**。
    只给 1–2 秒的话，模型会用切镜假装后拉。
 
@@ -123,6 +124,10 @@ python scripts/check_copy.py 小红书文案.txt
   会强制校验时长差，超过 0.3 秒直接报错。
 - 封面叠字第一版字号算大了，`Christmas` 整行被切；现在 `overlay` 会自动防溢出并报告剩余边距。
 - 原始素材只有 480×854，成片是 lanczos 放大 + 轻锐化，不是真高清。
+- 第二条片子（毛毡小羊秋游）补了三条：结尾"睡着＋叶落脸＋后拉到消失"会像去世，
+  改成"醒着抬头＋镜头垂直升高＋角色始终在画内"；场景参考图重出为宽幅 16:9，
+  竖版归档；金色字标压暖黄银杏叶整段糊掉，字色必须与背景反相，白字最通用。
+- 封面三格从**成片抽帧**选，不按分镜稿时间——分镜写风筝 45–47s，成片实际 42.5–43.5s。
 
 ## 适用范围
 

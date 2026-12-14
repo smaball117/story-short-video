@@ -4,16 +4,19 @@
 为什么不直接用生成模型出透明底：模型的透明背景不可靠，常见边缘白边、
 整块灰底、伪透明棋盘格。可靠做法是让它画白底黑字，再用亮度反算 alpha。
 
-导出四样东西:
-  title-white.png            白字透明（紧凑，裁到内容边界）
-  title-black.png            黑字透明（叠浅色背景用）
-  title-<WxH>.png            9:16 透明画布版，字已按宽度比例居中定位
-  preview.jpg                叠在真实画面上的预览，确认可读性
+导出：白字 / 黑字透明版（裁到内容边界）、透明画布版、叠加预览。
+加 --keep-color 时额外导出彩色透明版：保留原图 RGB，alpha 仍按亮度算，
+适用于「纯黑底 + 金色/米白装饰字标」（配 --invert 使用）。
+
+字色必须与背景反相：白字最通用，黑字压浅底，金/米白只压深色夜空。
+金色字标压暖黄银杏叶会整段糊掉，拿不准就用白字版。
 
 用法:
     python make_transparent_title.py --input 白底黑字.png --outdir ./标题
     python make_transparent_title.py --input x.png --outdir out \
-        --canvas 1080x1920 --width 900 --y 380 --preview 雪村帧.png
+        --canvas 1080x1440 --width 900 --y 1070 --preview 下格帧.jpg
+    python make_transparent_title.py --input 黑底金字.png --outdir ./标题金 \
+        --invert --keep-color --canvas 1080x1440 --width 900 --y 1070
 """
 
 import argparse
@@ -97,6 +100,8 @@ def main():
     ap.add_argument("--width", type=int, default=900, help="画布版里字的宽度")
     ap.add_argument("--y", type=int, default=380, help="画布版里字的上边距")
     ap.add_argument("--floor", type=int, default=10, help="低于此亮度值视为背景")
+    ap.add_argument("--keep-color", action="store_true",
+                    help="保留原图颜色（配 --invert 用于『黑底彩色/金色字标』）")
     ap.add_argument("--preview", help="预览用的背景图（推荐取成片首帧）")
     args = ap.parse_args()
 
@@ -114,6 +119,22 @@ def main():
     print(f"白字透明: {p_white}  {white.size[0]}x{white.size[1]}")
     print(f"黑字透明: {p_black}")
 
+    # 彩色版：alpha 用亮度算，RGB 保留原图 —— 适用于「黑底 + 金色/米白装饰字标」
+    color_title = None
+    if args.keep_color:
+        colored = img.convert("RGBA")
+        colored.putalpha(alpha)
+        bbox = alpha.getbbox()
+        if bbox:
+            pad = int(max(colored.size) * 0.02)
+            l, t, r, b = bbox
+            colored = colored.crop((max(0, l - pad), max(0, t - pad),
+                                    min(colored.width, r + pad), min(colored.height, b + pad)))
+            p_color = os.path.join(args.outdir, f"{args.name}-color.png")
+            colored.save(p_color)
+            color_title = colored
+            print(f"彩色透明: {p_color}  {colored.size[0]}x{colored.size[1]}")
+
     cw, ch = (int(v) for v in args.canvas.lower().split("x"))
     canvas, box = place_on_canvas(white, cw, ch, args.width, args.y)
     p_canvas = os.path.join(args.outdir, f"{args.name}-{cw}x{ch}.png")
@@ -122,6 +143,10 @@ def main():
 
     canvas_black, _ = place_on_canvas(black, cw, ch, args.width, args.y)
     canvas_black.save(os.path.join(args.outdir, f"{args.name}-black-{cw}x{ch}.png"))
+
+    if color_title is not None:
+        canvas_color, _ = place_on_canvas(color_title, cw, ch, args.width, args.y)
+        canvas_color.save(os.path.join(args.outdir, f"{args.name}-color-{cw}x{ch}.png"))
 
     if args.preview and os.path.exists(args.preview):
         p = os.path.join(args.outdir, f"{args.name}-preview.jpg")
