@@ -55,29 +55,52 @@ CONCRETE = r"[0-9０-９]|[一二两三四五六七八九十半]+[个只颗块�
 
 
 
+# 小节标题的多种合法写法：
+#   ## 标题 / ## 正文            —— 纯 markdown
+#   ## 二、标题 / ## 三、正文     —— 中文序号
+#   ## 2、标题 / 2. 正文          —— 阿拉伯序号
+#   ## 标题（定稿） / 正文(200字)  —— 标题后带括号说明
+# 兼容写法，不让"换一种编号就叫不响"变成误报。
+SECTION_RE = re.compile(
+    r"^#{0,3}\s*"                                 # 可选 # 前缀
+    r"(?:[一二三四五六七八九十]+、|[0-9]+[、.．])?\s*"  # 可选中文/阿拉伯序号
+    r"{key}"                                      # 关键词
+    r"(?:[（(].*?[）)])?"                         # 可选括号说明（标题（定稿））
+    r"\s*[:：]?\s*$"
+)
+
+
 def section_after(lines, key):
-    """取「## 标题」或「标题：」这种小节下的内容，遇到下一个标题或话题段停下"""
+    """取「## 标题」或「标题：」这类小节下的内容，遇到下一个标题或话题段停下。
+
+    兼容中文序号（## 二、正文）、阿拉伯序号（## 2. 正文）、标题后括号说明（## 标题（定稿））。
+    取不到时返回 None，由调用方决定 warn 跳过——绝不猜一段最长文本补位。
+    """
+    rx = re.compile(SECTION_RE.pattern.replace("{key}", re.escape(key)))
     for i, line in enumerate(lines):
-        hit = re.match(rf"^#{{0,3}}\s*{key}", line) or line.startswith(key + "：") \
-            or line.startswith(key + ":")
-        if not hit:
-            continue
-        if "：" in line or ":" in line:
-            inline = re.split(r"[:：]", line, maxsplit=1)[1].strip()
-            if inline:
-                return inline
-        buf = []
-        for nl in lines[i + 1:]:
-            if re.match(r"^#{1,3}\s", nl) or any(nl.startswith(k) for k in STOP_KEYS):
-                break
-            buf.append(nl)
-        text = "\n".join(buf).strip()
-        if text:
-            return text
+        if rx.match(line):
+            # 同段内联：## 标题：xxx
+            if "：" in line or ":" in line:
+                inline = re.split(r"[:：]", line, maxsplit=1)[1].strip()
+                if inline:
+                    return inline
+            buf = []
+            for nl in lines[i + 1:]:
+                if re.match(r"^#{1,3}\s", nl) or any(nl.startswith(k) for k in STOP_KEYS):
+                    break
+                buf.append(nl)
+            text = "\n".join(buf).strip()
+            if text:
+                return text
+            return None
+        # 兼容「标题：xxx」「标题: xxx」整行内联写法（不带 # 前缀）
+        m2 = re.match(rf"^{re.escape(key)}\s*[:：]\s*(.+)$", line)
+        if m2:
+            return m2.group(1).strip()
     return None
 
 
-def analyze(text):
+def analyze(text, style="realistic"):
     problems, passes, warns = [], [], []
 
     lines = [l.strip() for l in text.splitlines() if l.strip()]
@@ -108,18 +131,24 @@ def analyze(text):
 
     body = section_after(lines, "正文")
     if not body:
-        # 降级：找最长的一段中文（应是正文）
-        cands = [l for l in lines if sum(1 for c in l if "\u4e00" <= c <= "\u9fff") > 40]
-        body = max(cands, key=len) if cands else None
+        # 取不到「正文」小节：warn 跳过，不猜最长中文段。
+        # 猜最长段落会把标题/话题/备注误当正文，产生"偏短""没量词"的假报错。
+        warns.append("没找到「正文」小节（支持「## 正文」「## 三、正文」「正文：」等写法），跳过正文字数检查")
     if body:
         cn = sum(1 for c in body if "\u4e00" <= c <= "\u9fff")
         total = len(re.sub(r"\s", "", body))
-        if 100 <= cn <= 150:
-            passes.append(f"正文 {cn} 个汉字（目标 120 左右）")
-        elif cn < 100:
-            problems.append(f"正文只有 {cn} 个汉字，偏短（目标 120 左右）")
+        # 文体分档：写实路线目标 120 字（100-150），散文诗允许更短（60-140），
+        # 抒情留白的稿子不该被"偏短"误伤。下限/上限按文体，不搞一刀切。
+        if style == "prose":
+            lo, hi, goal = 60, 140, 90
         else:
-            problems.append(f"正文 {cn} 个汉字，偏长（目标 120 左右）")
+            lo, hi, goal = 100, 150, 120
+        if lo <= cn <= hi:
+            passes.append(f"正文 {cn} 个汉字（{style} 目标 {goal} 左右）")
+        elif cn < lo:
+            problems.append(f"正文只有 {cn} 个汉字，偏短（{style} 目标 {goal} 左右）")
+        else:
+            problems.append(f"正文 {cn} 个汉字，偏长（{style} 目标 {goal} 左右）")
         emo = EMOJI.findall(body)
         if len(emo) <= 3:
             passes.append(f"emoji {len(emo)} 个，克制")
@@ -131,8 +160,6 @@ def analyze(text):
             warns.append("正文没有句号，检查是否为完整句子")
         if total > 0:
             passes.append(f"正文含空白共 {total} 字符")
-    else:
-        warns.append("没找到「正文：」段落，跳过正文字数检查")
 
     # 只算真正的话题标签，排除 markdown 的 ## 标题符
     tags = [t for t in re.findall(r"(?<!#)#[^\s#]+", text) if len(t) > 1]
@@ -144,7 +171,7 @@ def analyze(text):
     return problems, warns, passes, title, body
 
 
-def review(title, body):
+def review(title, body, style="realistic"):
     """观众审查：不看语法，只看"我为什么要点进去""这段话像不像人写的" """
     fails, warns, passes = [], [], []
 
@@ -208,8 +235,12 @@ def review(title, body):
         passes.append("形容词克制")
 
     # 5) 具体细节
+    # 写实路线靠"半个头高、一小把浆果"这类量词建立体感；散文诗靠意象与节奏，
+    # 不要求量词。按文体决定这是硬检查还是仅提示。
     if re.search(CONCRETE, body):
         passes.append("有具体数量/尺度细节")
+    elif style == "prose":
+        passes.append("散文诗文体：不要求量词，意象与节奏优先")
     else:
         warns.append("通篇没有数字或量词，画面是概括的，读者摸不到体积和温度")
 
@@ -228,10 +259,12 @@ def main():
     ap.add_argument("file")
     ap.add_argument("--no-review", action="store_true",
                     help="只查机械项（字数/emoji/标签），跳过观众审查")
+    ap.add_argument("--style", choices=["realistic", "prose"], default="realistic",
+                    help="正文文体：realistic 写实（默认，120 字+量词）/ prose 散文诗（60 字起，不要求量词）")
     args = ap.parse_args()
 
     text = open(args.file, encoding="utf-8").read()
-    problems, warns, passes, title, body = analyze(text)
+    problems, warns, passes, title, body = analyze(text, style=args.style)
     print(f"== {args.file.split('/')[-1].split(chr(92))[-1]} ==")
     print("-- 机械项 --")
     for p in passes:
@@ -243,7 +276,7 @@ def main():
 
     rfails = []
     if not args.no_review:
-        rfails, rwarns, rpasses = review(title, body)
+        rfails, rwarns, rpasses = review(title, body, style=args.style)
         print("-- 观众审查 --")
         for p in rpasses:
             print("  ✅ " + p)

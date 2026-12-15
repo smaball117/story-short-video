@@ -81,7 +81,7 @@ python scripts/concat_edit.py --a 05_视频/上.mp4 --b 05_视频/下.mp4 \
 
 ## make_cover.py — 抽帧 / 三分屏 / 叠字
 
-**什么时候跑**：阶段 5。三个子命令按顺序用。
+**什么时候跑**：阶段 6。三个子命令按顺序用。
 
 ```bash
 # 1) 从成片抽候选帧（先抽 12-15 张拼联系表，再看图定三格）
@@ -106,7 +106,7 @@ python scripts/make_cover.py overlay --cover 封面.png --title 标题/title-whi
 
 ## make_transparent_title.py — 透明标题字
 
-**什么时候跑**：阶段 5，拿到图像模型画的标题字图之后。
+**什么时候跑**：阶段 6，拿到图像模型画的标题字图之后。
 
 ```bash
 # 最常用：模型画白底黑字 → 本地反算 alpha 出透明版
@@ -127,14 +127,16 @@ python scripts/make_transparent_title.py --input 黑底金字.png \
 
 ## check_copy.py — 配文体检
 
-**什么时候跑**：阶段 5，文案写完之后。
+**什么时候跑**：阶段 6，文案写完之后。
 
 ```bash
 python scripts/check_copy.py 06_封面与标题/小红书文案.txt
 python scripts/check_copy.py 文案.txt --no-review   # 只查机械项，跳过观众审查
+python scripts/check_copy.py 文案.txt --style prose # 散文诗文体（字数放宽到 60 字起，不要求量词）
 ```
 
-- **机械项**：标题 `AIGC | xxx` ≤20 字符、正文 100–150 字、emoji ≤3、话题数量。
+- **机械项**：标题 `AIGC | xxx` ≤20 字符、正文字数按文体分档（realistic 100–150 / prose 60–140）、emoji ≤3、话题数量。
 - **观众审查**（默认开）：标题有无钩子、有无作者自评、正文是否按流程复述、是否形容词堆砌。
+- **小节写法兼容**：`## 正文`、`## 三、正文`、`## 2. 正文`、`## 正文（定稿）`、`正文：xxx` 都能识别；取不到正文会明确 warn 跳过，不再猜最长段落。
 - **脚本报「没有读者位置」怎么办**：不要硬塞「你」，另出一版对读者说话的让用户选。
 - **脚本抓不到的**：文艺腔的隐含逻辑（主角没说过话却写"没再说话"）——靠人工观众审查，见 `references/copy-audience-review.md`。

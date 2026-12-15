@@ -100,7 +100,7 @@ python scripts/check_copy.py 小红书文案.txt
 | `START-HERE.md` | 我第一次用从哪开始？ |
 | `walkthroughs/01-first-video.md` | 从零到成片具体怎么操作？ |
 | `walkthroughs/02-advanced-production.md` | 复杂情况和故障怎么处理？ |
-| `SKILL.md` | agent 应遵循什么工作逻辑？（含贯穿六阶段的毛毡小熊示例） |
+| `SKILL.md` | agent 应遵循什么工作逻辑？（含贯穿七阶段的毛毡小熊示例） |
 | `references/cases/` | 真实项目从头到尾怎么做成的？ |
 | `references/` 其余 | 某模型/风格/平台的具体规范 |
 | `scripts/COMMAND-GUIDE.md` | 某条命令什么时候跑、报错怎么办 |
