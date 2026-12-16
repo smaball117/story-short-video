@@ -74,7 +74,7 @@ Windows 想放 D 盘见 `README.md` 的 Junction 方案。
 **跑什么命令**：
 ```bash
 python scripts/init_project.py "20261214-雪中小熊" \
-  --root "D:/WorkBuddy/projects" --title "雪中小熊" \
+  --root "./projects" --title "雪中小熊" \
   --duration 60 --story "毛毡小熊在初雪的早晨出门，给冬眠的朋友送去一颗浆果，回家喝热可可。"
 ```
 

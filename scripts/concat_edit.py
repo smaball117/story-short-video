@@ -42,7 +42,6 @@ def find_ffmpeg():
     if exe:
         return exe
     for cand in (
-        r"D:\其他\ffmpeg-7.1.1-essentials_build\ffmpeg-7.1.1-essentials_build\bin\ffmpeg.exe",
         r"C:\ffmpeg\bin\ffmpeg.exe",
     ):
         if os.path.exists(cand):

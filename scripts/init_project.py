@@ -2,7 +2,7 @@
 """按固定结构初始化一个短片项目目录，避免每次手建文件夹、漏目录。
 
 用法:
-    python init_project.py "20261211-毛毡圣诞小猫" --root "F:/兵器库/03练习/2026" \
+    python init_project.py "20261211-毛毡圣诞小猫" --root "./projects" \
         --title "毛毡小白猫的圣诞蛋糕" --duration 60
 
 生成的目录:

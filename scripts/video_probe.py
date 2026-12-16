@@ -24,9 +24,8 @@ def find_ffprobe():
     exe = shutil.which("ffprobe")
     if exe:
         return exe
-    # Windows 常见安装位置兜底
+    # Windows 通用安装位置兜底
     for cand in (
-        r"D:\其他\ffmpeg-7.1.1-essentials_build\ffmpeg-7.1.1-essentials_build\bin\ffprobe.exe",
         r"C:\ffmpeg\bin\ffprobe.exe",
     ):
         if os.path.exists(cand):

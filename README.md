@@ -29,7 +29,7 @@ git clone https://github.com/smaball117/story-short-video.git \
     ~/.workbuddy/skills/story-short-video
 ```
 
-Windows 想放 D 盘、C 盘只留入口：
+Windows 安装路径示例（可替换成自己的磁盘和目录）：
 
 ```powershell
 git clone https://github.com/smaball117/story-short-video.git D:\skills\story-short-video

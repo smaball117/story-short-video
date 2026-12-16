@@ -43,9 +43,9 @@ Flow 上传：role:button[name="上传媒体"] → 添加到提示
 
 ## 路径约定
 
-- 产出统一放 D 盘：`D:\WorkBuddy\projects\<任务名>-<YYYYMMDD>\`
-- 临时素材：`D:\WorkBuddy\inbox\`
-- skill 本体：`D:\skills\`（C 盘 `~/.workbuddy/skills/` 放目录联接）
+- 产出目录示例：`<项目根目录>/<任务名>-<YYYYMMDD>/`
+- 临时素材目录示例：`<素材根目录>/inbox/`
+- skill 本体：`<技能根目录>/story-short-video/`；客户端入口按安装位置配置。
 - 用户项目库按用户实际约定，开工前问清，不写默认路径
 
 ## 为什么这些不进主干
